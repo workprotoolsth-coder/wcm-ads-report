@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales & Ads Spend Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#161b27;--bg3:#1e2536;--bg4:#252d3f;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8ecf4;--text2:#8b95a8;--text3:#555f73;
+  --accent:#3b82f6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --radius:10px;--font:'IBM Plex Sans Thai',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--bg2);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:28px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.sidebar-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px}
+.brand-list{display:flex;flex-direction:column;gap:3px}
+.brand-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s;border:1px solid transparent}
+.brand-item:hover{background:var(--bg3)}
+.brand-item.active{background:var(--bg3);border-color:var(--border2)}
+.brand-item.all-brands{border-color:var(--border)}
+.brand-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.brand-name{font-size:13px;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-del{opacity:0;font-size:15px;color:var(--text3);cursor:pointer;transition:opacity .15s,color .15s;padding:0 2px}
+.brand-item:hover .brand-del{opacity:1}
+.brand-del:hover{color:var(--red)}
+.btn-add-brand{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;border:1px dashed var(--border2);margin-top:8px;transition:all .15s;background:none;font-family:var(--font);width:100%}
+.btn-add-brand:hover{border-color:var(--accent);color:var(--accent);background:rgba(59,130,246,.06)}
+.sidebar-settings{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.setting-label{font-size:12px;color:var(--text2)}
+.setting-val{font-size:12px;font-family:var(--mono);color:var(--text);background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;width:62px;text-align:right}
+main{display:flex;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 28px 0}
+.topbar-title{font-size:17px;font-weight:600;color:var(--text);transition:all .2s}
+.topbar-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.topbar-right{display:flex;gap:10px;align-items:center}
+select.ctrl{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-size:12px;font-family:var(--font);padding:6px 10px;border-radius:8px;cursor:pointer}
+.btn{padding:7px 14px;border-radius:8px;font-size:12px;font-family:var(--font);font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);transition:all .15s}
+.btn:hover{background:var(--bg4);color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#2563eb;border-color:#2563eb}
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:20px 28px 0}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.kpi-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.kpi-val{font-size:20px;font-weight:600;font-family:var(--mono);color:var(--text)}
+.kpi-val.ok{color:var(--green)}.kpi-val.warn{color:var(--amber)}.kpi-val.bad{color:var(--red)}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.kpi-bar-wrap{margin-top:8px;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.kpi-bar{height:100%;border-radius:2px;transition:width .5s}
+.tab-strip{display:flex;padding:16px 28px 0;border-bottom:1px solid var(--border);gap:0}
+.tab-btn{padding:8px 18px;font-size:13px;font-family:var(--font);color:var(--text3);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;margin-bottom:-1px}
+.tab-btn:hover{color:var(--text2)}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent);font-weight:500}
+.tab-content{display:none;padding:20px 28px 32px;flex:1}
+.tab-content.active{display:block}
+.chart-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.chart-title{font-size:13px;font-weight:500;color:var(--text2)}
+.chart-inner{height:156px;position:relative}
+.table-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:13px;font-weight:500;color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--bg2);padding:9px 12px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap}
+thead th.r{text-align:right}
+thead th.group{text-align:center;border-left:1px solid var(--border2)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+tbody tr.total-row{background:var(--bg2);border-top:1px solid var(--border2)!important}
+tbody tr.brand-row td{padding:5px 12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:var(--bg3);border-top:1px solid var(--border2)}
+tbody td{padding:7px 12px;color:var(--text);vertical-align:middle}
+tbody td.r{text-align:right;font-family:var(--mono);font-size:12px}
+tbody td.muted{color:var(--text3);font-size:12px}
+tbody td.gsep{border-left:1px solid var(--border2)}
+.editable{background:none;border:none;color:var(--text);font-family:var(--mono);font-size:12px;text-align:right;width:100%;padding:3px 5px;border-radius:5px;transition:background .15s}
+.editable:focus{outline:none;background:var(--bg4);border:1px solid var(--accent)}
+.editable::placeholder{color:var(--text3)}
+.pct-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:500;min-width:52px;text-align:center}
+.pct-ok{background:rgba(34,197,94,.12);color:var(--green)}
+.pct-warn{background:rgba(245,158,11,.12);color:var(--amber)}
+.pct-bad{background:rgba(239,68,68,.12);color:var(--red)}
+.vpos{color:var(--green);font-family:var(--mono);font-size:11px}
+.vneg{color:var(--red);font-family:var(--mono);font-size:11px}
+.vneu{color:var(--text3);font-family:var(--mono);font-size:11px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:28px;width:420px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:18px}
+.modal-row{margin-bottom:14px}
+.modal-row label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.modal-input{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--font);font-size:14px;padding:9px 12px;border-radius:8px}
+.modal-input:focus{outline:none;border-color:var(--accent)}
+.color-row{display:flex;gap:8px;flex-wrap:wrap}
+.color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .1s}
+.color-swatch:hover{transform:scale(1.15)}
+.color-swatch.chosen{border-color:#fff}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions button{flex:1}
+.plat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plat-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px}
+.plat-card-title{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.plat-field{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.plat-field label{font-size:11px;color:var(--text3)}
+.plat-input{background:var(--bg4);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 6px;border-radius:5px;width:108px;text-align:right}
+.plat-input:focus{outline:none;border-color:var(--accent)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="logo">📊 Ads Report</div>
+  <div class="sidebar-label">แบรนด์</div>
+  <div class="brand-list" id="brand-list"></div>
+  <button class="btn-add-brand" onclick="openAddBrand()">＋ เพิ่มแบรนด์</button>
+  <div class="sidebar-settings">
+    <div class="sidebar-label">ตั้งค่า</div>
+    <div class="setting-row">
+      <span class="setting-label">Target Ads%</span>
+      <input class="setting-val" type="number" id="target-pct" value="15" min="1" max="100" oninput="saveAndRender()">
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">ปี</span>
+      <select class="setting-val ctrl" id="year-sel" onchange="saveAndRender()" style="width:auto">
+        <option>2568</option><option>2567</option><option>2566</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">ช่วง</span>
+      <select class="setting-val ctrl" id="quarter-sel" onchange="saveAndRender()" style="width:auto">
+        <option value="all">ทั้งปี</option>
+        <option value="q1">Q1</option><option value="q2">Q2</option>
+        <option value="q3">Q3</option><option value="q4">Q4</option>
+      </select>
+    </div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">รายงานทั้งหมด</div>
+      <div class="topbar-meta" id="page-meta"></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+  </div>
+
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <div class="tab-strip">
+    <button class="tab-btn active" onclick="switchTab('overview',this)">ภาพรวม</button>
+    <button class="tab-btn" onclick="switchTab('budget',this)">Budget vs Actual</button>
+    <button class="tab-btn" onclick="switchTab('platform',this)">แยก Platform</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="chart-box">
+      <div class="chart-header">
+        <span class="chart-title">ยอดขาย vs ค่า Ads รายเดือน</span>
+        <select class="ctrl" id="chart-type" onchange="renderChart()">
+          <option value="bar">Bar</option><option value="line">Line</option>
+        </select>
+      </div>
+      <div class="chart-inner"><canvas id="main-chart"></canvas></div>
+    </div>
+    <div class="section-header">
+      <span class="section-title">รายละเอียดรายเดือน <span id="lbl-brand" style="color:var(--text3)"></span></span>
+      <span style="font-size:11px;color:var(--text3)">คลิกตัวเลขเพื่อแก้ไข</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th style="width:62px">เดือน</th>
+        <th class="r">ยอดขายจริง (฿)</th>
+        <th class="r">ค่า Ads จริง (฿)</th>
+        <th class="r">% Ads Spend</th>
+        <th class="r">vs เดือนก่อน</th>
+        <th class="r">ROAS</th>
+        <th>หมายเหตุ</th>
+      </tr></thead>
+      <tbody id="tbody-overview"></tbody>
+    </table></div>
+  </div>
+
+  <!-- BUDGET vs ACTUAL -->
+  <div class="tab-content" id="tab-budget">
+    <div class="chart-box">
+      <div class="chart-header"><span class="chart-title">ยอดขาย Budget vs Actual</span></div>
+      <div class="chart-inner"><canvas id="budget-chart"></canvas></div>
+    </div>
+    <div class="section-header">
+      <span class="section-title">Budget vs Actual รายเดือน</span>
+      <span style="font-size:11px;color:var(--text3)">กรอก Budget ในช่องสีเข้ม · Var% คำนวณอัตโนมัติ</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr>
+          <th rowspan="2" style="width:62px">เดือน</th>
+          <th class="r group" colspan="3" style="background:rgba(59,130,246,.08)">ยอดขาย (฿)</th>
+          <th class="r group" colspan="3" style="background:rgba(239,68,68,.07)">ค่า Ads (฿)</th>
+        </tr>
+        <tr>
+          <th class="r group" style="background:rgba(59,130,246,.08)">Budget</th>
+          <th class="r group" style="background:rgba(59,130,246,.08)">Actual</th>
+          <th class="r group" style="background:rgba(59,130,246,.08)">Var%</th>
+          <th class="r group" style="background:rgba(239,68,68,.07)">Budget</th>
+          <th class="r group" style="background:rgba(239,68,68,.07)">Actual</th>
+          <th class="r group" style="background:rgba(239,68,68,.07)">Var%</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-budget"></tbody>
+    </table></div>
+  </div>
+
+  <!-- PLATFORM -->
+  <div class="tab-content" id="tab-platform">
+    <div class="chart-box">
+      <div class="chart-header"><span class="chart-title">ยอดขายแยก Platform รายเดือน (Stacked)</span></div>
+      <div class="chart-inner"><canvas id="plat-chart"></canvas></div>
+    </div>
+    <div class="section-header">
+      <span class="section-title">ยอดขาย & Ads แยก Platform</span>
+      <span style="font-size:11px;color:var(--text3)">กด ✏️ เพื่อกรอกข้อมูลแต่ละเดือน</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr>
+          <th rowspan="2" style="width:62px">เดือน</th>
+          <th class="r group" colspan="2" style="background:rgba(245,158,11,.07)">🟡 Shopee</th>
+          <th class="r group" colspan="2" style="background:rgba(59,130,246,.07)">🔵 Lazada</th>
+          <th class="r group" colspan="2" style="background:rgba(239,68,68,.07)">🔴 TikTok</th>
+          <th class="r group" colspan="2" style="background:rgba(34,197,94,.07)">🟢 Website</th>
+          <th rowspan="2" style="width:44px"></th>
+        </tr>
+        <tr>
+          <th class="r group" style="background:rgba(245,158,11,.07)">ขาย</th>
+          <th class="r group" style="background:rgba(245,158,11,.07)">Ads</th>
+          <th class="r group" style="background:rgba(59,130,246,.07)">ขาย</th>
+          <th class="r group" style="background:rgba(59,130,246,.07)">Ads</th>
+          <th class="r group" style="background:rgba(239,68,68,.07)">ขาย</th>
+          <th class="r group" style="background:rgba(239,68,68,.07)">Ads</th>
+          <th class="r group" style="background:rgba(34,197,94,.07)">ขาย</th>
+          <th class="r group" style="background:rgba(34,197,94,.07)">Ads</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-platform"></tbody>
+    </table></div>
+  </div>
+</main>
+</div>
+
+<!-- MODAL: ADD BRAND -->
+<div class="modal-overlay" id="modal-brand" style="display:none">
+  <div class="modal">
+    <h3>เพิ่มแบรนด์ใหม่</h3>
+    <div class="modal-row">
+      <label>ชื่อแบรนด์</label>
+      <input class="modal-input" id="brand-name-input" placeholder="เช่น Brand A, ร้านกาแฟ...">
+    </div>
+    <div class="modal-row">
+      <label>เลือกสี</label>
+      <div class="color-row" id="color-row"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-brand')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="confirmAddBrand()">เพิ่มแบรนด์</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PLATFORM -->
+<div class="modal-overlay" id="modal-plat" style="display:none">
+  <div class="modal">
+    <h3 id="plat-title">กรอกข้อมูล Platform</h3>
+    <div class="plat-grid" id="plat-grid"></div>
+    <p style="font-size:11px;color:var(--text3);margin-top:12px">* หากกรอกข้อมูล Platform ครบแล้ว ยอดขายรวมจะถูก auto-fill ในแท็บภาพรวม</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-plat')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="savePlat()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const QR={all:[0,11],q1:[0,2],q2:[3,5],q3:[6,8],q4:[9,11]};
+const PAL=['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#06b6d4','#f97316','#ec4899','#14b8a6','#8b5cf6'];
+const PLATS=['shopee','lazada','tiktok','website'];
+const PNAME={shopee:'Shopee',lazada:'Lazada',tiktok:'TikTok Shop',website:'Website'};
+const PCOL={shopee:'#f59e0b',lazada:'#3b82f6',tiktok:'#ef4444',website:'#22c55e'};
+
+let state={
+  brands:[
+    {id:'b1',name:'Brand A',color:'#3b82f6',data:emptyData()},
+    {id:'b2',name:'Brand B',color:'#22c55e',data:emptyData()},
+  ],
+  selectedBrand:'all',
+};
+let CH={main:null,budget:null,plat:null};
+let pickedColor=PAL[0];
+let platCtx={bid:null,idx:null};
+
+function emptyData(){
+  return MONTHS.map(()=>({
+    sales:'',ads:'',salesBudget:'',adsBudget:'',note:'',
+    plat:{shopee:{s:'',a:''},lazada:{s:'',a:''},tiktok:{s:'',a:''},website:{s:'',a:''}}
+  }));
+}
+
+function save(){try{localStorage.setItem('ads_v4',JSON.stringify(state));}catch(e){}}
+function load(){try{const d=localStorage.getItem('ads_v4');if(d){const p=JSON.parse(d);state=p;}}catch(e){}}
+
+function target(){return parseFloat(document.getElementById('target-pct').value)||15}
+function qRange(){return QR[document.getElementById('quarter-sel').value]}
+function brands(){return state.selectedBrand==='all'?state.brands:state.brands.filter(b=>b.id===state.selectedBrand)}
+function pCls(p,t){return p<=t?'pct-ok':p<=t+4?'pct-warn':'pct-bad'}
+function N(v){return parseFloat(v)||0}
+function fmtN(n){if(!n&&n!==0)return'—';return n.toLocaleString('th-TH')}
+function fmtM(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':fmtN(n)}
+
+/* TAB */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='budget')drawBudgetChart();
+  if(id==='platform')drawPlatChart();
+}
+
+/* SIDEBAR */
+function renderSidebar(){
+  const el=document.getElementById('brand-list');
+  const cols=state.brands.slice(0,3).map(b=>b.color).join(',');
+  let h=`<div class="brand-item all-brands ${state.selectedBrand==='all'?'active':''}" onclick="selectBrand('all')">
+    <div class="brand-dot" style="background:conic-gradient(${cols})"></div>
+    <span class="brand-name">ทั้งหมด</span></div>`;
+  state.brands.forEach(b=>{
+    h+=`<div class="brand-item ${state.selectedBrand===b.id?'active':''}" onclick="selectBrand('${b.id}')">
+      <div class="brand-dot" style="background:${b.color}"></div>
+      <span class="brand-name">${b.name}</span>
+      <span class="brand-del" onclick="event.stopPropagation();delBrand('${b.id}')">✕</span></div>`;
+  });
+  el.innerHTML=h;
+}
+
+function selectBrand(id){state.selectedBrand=id;save();renderAll();}
+function delBrand(id){
+  if(!confirm('ลบแบรนด์นี้?'))return;
+  state.brands=state.brands.filter(b=>b.id!==id);
+  if(state.selectedBrand===id)state.selectedBrand='all';
+  save();renderAll();
+}
+
+/* KPI */
+function renderKPI(){
+  const t=target();
+  let totS=0,totA=0,totSB=0,totAB=0;
+  brands().forEach(b=>{
+    const[s,e]=qRange();
+    b.data.slice(s,e+1).forEach(r=>{totS+=N(r.sales);totA+=N(r.ads);totSB+=N(r.salesBudget);totAB+=N(r.adsBudget)});
+  });
+  const pct=totS>0?(totA/totS)*100:0,roas=totA>0?totS/totA:0;
+  const sVar=totSB>0?((totS-totSB)/totSB)*100:null;
+  const aVar=totAB>0?((totA-totAB)/totAB)*100:null;
+  const pc=pct<=t?'ok':pct<=t+4?'warn':'bad';
+  const barW=Math.min(100,(pct/t)*100);
+  const barC=pct<=t?'var(--green)':pct<=t+4?'var(--amber)':'var(--red)';
+
+  // top platform
+  const ptot={};PLATS.forEach(k=>ptot[k]=0);
+  brands().forEach(b=>{const[s,e]=qRange();b.data.slice(s,e+1).forEach(r=>PLATS.forEach(k=>ptot[k]+=N(r.plat?.[k]?.s)))});
+  const topP=Object.entries(ptot).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('kpi-strip').innerHTML=`
+    <div class="kpi-card">
+      <div class="kpi-label">ยอดขายจริง</div>
+      <div class="kpi-val">฿${fmtM(totS)}</div>
+      <div class="kpi-sub">${sVar!==null?`vs Budget <span style="color:${sVar>=0?'var(--green)':'var(--red)'}">${sVar>=0?'+':''}${sVar.toFixed(1)}%</span>`:'ยังไม่มี Budget'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ค่า Ads จริง</div>
+      <div class="kpi-val">฿${fmtM(totA)}</div>
+      <div class="kpi-sub">${aVar!==null?`vs Budget <span style="color:${aVar<=0?'var(--green)':'var(--red)'}">${aVar>=0?'+':''}${aVar.toFixed(1)}%</span>`:'ยังไม่มี Budget'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">% Ads Spend</div>
+      <div class="kpi-val ${pc}">${pct.toFixed(1)}%</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:${barW}%;background:${barC}"></div></div>
+      <div class="kpi-sub">Target ${t}%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ROAS</div>
+      <div class="kpi-val ${roas>=5?'ok':roas>=2?'warn':'bad'}">${roas.toFixed(2)}x</div>
+      <div class="kpi-sub">฿1 Ads → ฿${roas.toFixed(1)} ยอดขาย</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Platform หลัก</div>
+      <div class="kpi-val" style="font-size:16px;color:${topP&&topP[1]>0?PCOL[topP[0]]:'var(--text3)'}">${topP&&topP[1]>0?PNAME[topP[0]]:'—'}</div>
+      <div class="kpi-sub">${topP&&topP[1]>0?'฿'+fmtM(topP[1]):''}</div>
+    </div>`;
+}
+
+/* OVERVIEW TABLE */
+function renderOverview(){
+  const t=target();const[s,e]=qRange();
+  let h='';
+  brands().forEach(b=>{
+    if(state.selectedBrand==='all')h+=`<tr class="brand-row"><td colspan="7" style="color:${b.color}">● ${b.name}</td></tr>`;
+    let bS=0,bA=0;
+    b.data.slice(s,e+1).forEach((r,i)=>{
+      const gi=s+i,sv=N(r.sales),av=N(r.ads);
+      const p=sv>0?(av/sv)*100:0,roas=av>0?sv/av:0;
+      bS+=sv;bA+=av;
+      const pr=i>0?b.data[s+i-1]:null;
+      const pp=pr&&N(pr.sales)>0?(N(pr.ads)/N(pr.sales))*100:null;
+      const d=pp!==null?(p-pp).toFixed(1):null;
+      const tH=d!==null&&sv>0?`<span style="font-size:11px;font-family:var(--mono);color:${parseFloat(d)>0?'var(--red)':'var(--green)'}">${parseFloat(d)>0?'▲':'▼'} ${Math.abs(d)}pp</span>`:'<span style="color:var(--text3)">—</span>';
+      h+=`<tr>
+        <td class="muted">${MONTHS[gi]}</td>
+        <td class="r"><input class="editable" type="text" inputmode="numeric" value="${r.sales}" placeholder="0" data-bid="${b.id}" data-gi="${gi}" data-f="sales" onchange="cellChange(this)" onfocus="this.select()"></td>
+        <td class="r"><input class="editable" type="text" inputmode="numeric" value="${r.ads}" placeholder="0" data-bid="${b.id}" data-gi="${gi}" data-f="ads" onchange="cellChange(this)" onfocus="this.select()"></td>
+        <td class="r">${sv>0?`<span class="pct-badge ${pCls(p,t)}">${p.toFixed(1)}%</span>`:'—'}</td>
+        <td class="r">${tH}</td>
+        <td class="r" style="font-size:11px;color:${av>0?(roas>=5?'var(--green)':roas>=2?'var(--amber)':'var(--red)'):'var(--text3)'}">${av>0?roas.toFixed(2)+'x':'—'}</td>
+        <td><input style="background:none;border:none;color:var(--text2);font-size:12px;width:100%;font-family:var(--font)" type="text" value="${r.note||''}" placeholder="หมายเหตุ..." data-bid="${b.id}" data-gi="${gi}" data-f="note" onchange="cellChange(this)"></td>
+      </tr>`;
+    });
+    const bP=bS>0?(bA/bS)*100:0,bR=bA>0?bS/bA:0;
+    h+=`<tr class="total-row">
+      <td style="font-weight:600;color:var(--text2)">รวม</td>
+      <td class="r" style="font-weight:600">฿${fmtN(bS)}</td>
+      <td class="r" style="font-weight:600">฿${fmtN(bA)}</td>
+      <td class="r"><span class="pct-badge ${pCls(bP,t)}">${bP.toFixed(1)}%</span></td>
+      <td class="r"></td>
+      <td class="r" style="font-size:11px">${bA>0?bR.toFixed(2)+'x':'—'}</td>
+      <td></td></tr>`;
+  });
+  document.getElementById('tbody-overview').innerHTML=h||emptyRow(7);
+  document.getElementById('lbl-brand').textContent=(()=>{const s=state.brands.find(b=>b.id===state.selectedBrand);return s?`· ${s.name}`:''})();
+}
+
+/* BUDGET TABLE */
+function renderBudget(){
+  const[s,e]=qRange();let h='';
+  brands().forEach(b=>{
+    if(state.selectedBrand==='all')h+=`<tr class="brand-row"><td colspan="7" style="color:${b.color}">● ${b.name}</td></tr>`;
+    let tS=0,tA=0,tSB=0,tAB=0;
+    b.data.slice(s,e+1).forEach((r,i)=>{
+      const gi=s+i;
+      const sv=N(r.sales),av=N(r.ads),sb=N(r.salesBudget),ab=N(r.adsBudget);
+      tS+=sv;tA+=av;tSB+=sb;tAB+=ab;
+      const sV=sb>0?((sv-sb)/sb)*100:null;
+      const aV=ab>0?((av-ab)/ab)*100:null;
+      h+=`<tr>
+        <td class="muted">${MONTHS[gi]}</td>
+        <td class="r gsep"><input class="editable" type="text" inputmode="numeric" value="${r.salesBudget}" placeholder="—" data-bid="${b.id}" data-gi="${gi}" data-f="salesBudget" onchange="cellChange(this)" onfocus="this.select()"></td>
+        <td class="r">${sv>0?'฿'+fmtN(sv):'<span style="color:var(--text3)">—</span>'}</td>
+        <td class="r">${sV!==null?`<span class="${sV>=0?'vpos':'vneg'}">${sV>=0?'+':''}${sV.toFixed(1)}%</span>`:'<span class="vneu">—</span>'}</td>
+        <td class="r gsep"><input class="editable" type="text" inputmode="numeric" value="${r.adsBudget}" placeholder="—" data-bid="${b.id}" data-gi="${gi}" data-f="adsBudget" onchange="cellChange(this)" onfocus="this.select()"></td>
+        <td class="r">${av>0?'฿'+fmtN(av):'<span style="color:var(--text3)">—</span>'}</td>
+        <td class="r">${aV!==null?`<span class="${aV<=0?'vpos':'vneg'}">${aV>=0?'+':''}${aV.toFixed(1)}%</span>`:'<span class="vneu">—</span>'}</td>
+      </tr>`;
+    });
+    const sV=tSB>0?((tS-tSB)/tSB)*100:null,aV=tAB>0?((tA-tAB)/tAB)*100:null;
+    h+=`<tr class="total-row">
+      <td style="font-weight:600;color:var(--text2)">รวม</td>
+      <td class="r gsep" style="font-weight:600">${tSB>0?'฿'+fmtN(tSB):'—'}</td>
+      <td class="r" style="font-weight:600">฿${fmtN(tS)}</td>
+      <td class="r">${sV!==null?`<span class="${sV>=0?'vpos':'vneg'}">${sV>=0?'+':''}${sV.toFixed(1)}%</span>`:'—'}</td>
+      <td class="r gsep" style="font-weight:600">${tAB>0?'฿'+fmtN(tAB):'—'}</td>
+      <td class="r" style="font-weight:600">฿${fmtN(tA)}</td>
+      <td class="r">${aV!==null?`<span class="${aV<=0?'vpos':'vneg'}">${aV>=0?'+':''}${aV.toFixed(1)}%</span>`:'—'}</td>
+    </tr>`;
+  });
+  document.getElementById('tbody-budget').innerHTML=h||emptyRow(7);
+}
+
+/* PLATFORM TABLE */
+function renderPlatform(){
+  const[s,e]=qRange();let h='';
+  brands().forEach(b=>{
+    if(state.selectedBrand==='all')h+=`<tr class="brand-row"><td colspan="10" style="color:${b.color}">● ${b.name}</td></tr>`;
+    b.data.slice(s,e+1).forEach((r,i)=>{
+      const gi=s+i;
+      const cells=PLATS.map(k=>{
+        const ps=N(r.plat?.[k]?.s),pa=N(r.plat?.[k]?.a);
+        return `<td class="r gsep" style="font-size:11px">${ps>0?'฿'+fmtN(ps):'<span style="color:var(--text3)">—</span>'}</td>
+                <td class="r" style="font-size:11px">${pa>0?'฿'+fmtN(pa):'<span style="color:var(--text3)">—</span>'}</td>`;
+      }).join('');
+      h+=`<tr><td class="muted">${MONTHS[gi]}</td>${cells}
+        <td class="r"><button onclick="openPlat('${b.id}',${gi})" style="background:none;border:none;cursor:pointer;font-size:14px;opacity:.5" title="แก้ไข">✏️</button></td></tr>`;
+    });
+    const tcells=PLATS.map(k=>{
+      let ts=0,ta=0;
+      const[s2,e2]=qRange();b.data.slice(s2,e2+1).forEach(r=>{ts+=N(r.plat?.[k]?.s);ta+=N(r.plat?.[k]?.a)});
+      return `<td class="r gsep" style="font-size:11px;font-weight:600">${ts>0?'฿'+fmtN(ts):'—'}</td><td class="r" style="font-size:11px;font-weight:600">${ta>0?'฿'+fmtN(ta):'—'}</td>`;
+    }).join('');
+    h+=`<tr class="total-row"><td style="font-weight:600;color:var(--text2)">รวม</td>${tcells}<td></td></tr>`;
+  });
+  document.getElementById('tbody-platform').innerHTML=h||emptyRow(10);
+}
+
+/* CHARTS */
+function renderChart(){
+  const[s,e]=qRange();const lbl=MONTHS.slice(s,e+1);const t=document.getElementById('chart-type').value;
+  const ds=[];
+  brands().forEach(b=>{
+    ds.push({label:`${b.name} ยอดขาย`,data:b.data.slice(s,e+1).map(r=>N(r.sales)),backgroundColor:b.color+'33',borderColor:b.color,borderWidth:2,borderRadius:t==='bar'?4:0,tension:.35,fill:false});
+    ds.push({label:`${b.name} Ads`,data:b.data.slice(s,e+1).map(r=>N(r.ads)),backgroundColor:b.color+'18',borderColor:b.color+'88',borderWidth:1.5,borderDash:[4,3],tension:.35,fill:false,borderRadius:t==='bar'?4:0});
+  });
+  mkChart('main-chart','main',t==='line'?'line':'bar',lbl,ds);
+}
+
+function drawBudgetChart(){
+  const[s,e]=qRange();const lbl=MONTHS.slice(s,e+1);const ds=[];
+  brands().forEach(b=>{
+    ds.push({label:`${b.name} Actual`,data:b.data.slice(s,e+1).map(r=>N(r.sales)),backgroundColor:b.color+'55',borderColor:b.color,borderWidth:2,borderRadius:4,type:'bar'});
+    ds.push({label:`${b.name} Budget`,data:b.data.slice(s,e+1).map(r=>N(r.salesBudget)),borderColor:b.color,borderWidth:2,borderDash:[5,4],tension:.3,fill:false,type:'line',pointRadius:3,pointBackgroundColor:b.color});
+  });
+  mkChart('budget-chart','budget','bar',lbl,ds);
+}
+
+function drawPlatChart(){
+  const[s,e]=qRange();const lbl=MONTHS.slice(s,e+1);
+  const ds=PLATS.map(k=>({
+    label:PNAME[k],
+    data:lbl.map((_,i)=>brands().reduce((t,b)=>t+N(b.data[s+i]?.plat?.[k]?.s),0)),
+    backgroundColor:PCOL[k]+'66',borderColor:PCOL[k],borderWidth:2,borderRadius:4,
+  }));
+  mkChart('plat-chart','plat','bar',lbl,ds,true);
+}
+
+function mkChart(id,key,type,labels,datasets,stacked=false){
+  const c=document.getElementById(id);if(!c)return;
+  if(CH[key])CH[key].destroy();
+  CH[key]=new Chart(c,{
+    type,data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:'#8b95a8',font:{size:11},boxWidth:11,padding:14}},
+        tooltip:{backgroundColor:'#1e2536',borderColor:'rgba(255,255,255,.1)',borderWidth:1,
+          callbacks:{label:c=>` ${c.dataset.label}: ฿${c.parsed.y.toLocaleString('th-TH')}`}}
+      },
+      scales:{
+        x:{stacked,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#555f73',font:{size:11}}},
+        y:{stacked,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#555f73',font:{size:11},
+          callback:v=>v>=1e6?'฿'+(v/1e6).toFixed(1)+'M':v>=1e3?'฿'+(v/1e3).toFixed(0)+'K':'฿'+v}}
+      }
+    }
+  });
+}
+
+/* CELL CHANGE */
+function cellChange(el){
+  const bid=el.dataset.bid,gi=parseInt(el.dataset.gi),f=el.dataset.f;
+  const b=state.brands.find(b=>b.id===bid);if(!b)return;
+  let v=el.value.replace(/,/g,'');
+  if(f!=='note')v=v.replace(/[^0-9.]/g,'');
+  b.data[gi][f]=v;
+  save();renderKPI();renderChart();renderOverview();renderBudget();
+}
+
+/* PLATFORM MODAL */
+function openPlat(bid,gi){
+  const b=state.brands.find(x=>x.id===bid);if(!b)return;
+  platCtx={bid,gi};
+  document.getElementById('plat-title').textContent=`${b.name} — ${MONTHS[gi]}`;
+  const g=document.getElementById('plat-grid');
+  g.innerHTML=PLATS.map(k=>`
+    <div class="plat-card">
+      <div class="plat-card-title"><span style="width:9px;height:9px;border-radius:50%;background:${PCOL[k]};display:inline-block"></span>${PNAME[k]}</div>
+      <div class="plat-field"><label>ยอดขาย (฿)</label><input class="plat-input" id="pm-${k}-s" type="text" inputmode="numeric" value="${b.data[gi].plat?.[k]?.s||''}"></div>
+      <div class="plat-field"><label>ค่า Ads (฿)</label><input class="plat-input" id="pm-${k}-a" type="text" inputmode="numeric" value="${b.data[gi].plat?.[k]?.a||''}"></div>
+    </div>`).join('');
+  document.getElementById('modal-plat').style.display='flex';
+}
+
+function savePlat(){
+  const{bid,gi}=platCtx;
+  const b=state.brands.find(x=>x.id===bid);if(!b)return;
+  if(!b.data[gi].plat)b.data[gi].plat={};
+  let totS=0,totA=0;
+  PLATS.forEach(k=>{
+    const s=document.getElementById(`pm-${k}-s`)?.value.replace(/,/g,'')||'';
+    const a=document.getElementById(`pm-${k}-a`)?.value.replace(/,/g,'')||'';
+    b.data[gi].plat[k]={s,a};
+    totS+=parseFloat(s)||0;totA+=parseFloat(a)||0;
+  });
+  if(totS>0&&!b.data[gi].sales)b.data[gi].sales=String(totS);
+  if(totA>0&&!b.data[gi].ads)b.data[gi].ads=String(totA);
+  save();closeModal('modal-plat');renderAll();
+}
+
+/* ADD BRAND */
+function openAddBrand(){
+  document.getElementById('brand-name-input').value='';
+  pickedColor=PAL.find(c=>!state.brands.map(b=>b.color).includes(c))||PAL[0];
+  document.getElementById('color-row').innerHTML=PAL.map(c=>`<div class="color-swatch ${c===pickedColor?'chosen':''}" style="background:${c}" onclick="pickC('${c}')"></div>`).join('');
+  document.getElementById('modal-brand').style.display='flex';
+  setTimeout(()=>document.getElementById('brand-name-input').focus(),80);
+}
+function pickC(c){pickedColor=c;document.querySelectorAll('.color-swatch').forEach(el=>el.classList.toggle('chosen',el.style.background===c||el.style.backgroundColor===c));}
+function closeModal(id){document.getElementById(id).style.display='none';}
+function confirmAddBrand(){
+  const n=document.getElementById('brand-name-input').value.trim();
+  if(!n){document.getElementById('brand-name-input').focus();return;}
+  const id='b'+Date.now();
+  state.brands.push({id,name:n,color:pickedColor,data:emptyData()});
+  state.selectedBrand=id;
+  save();closeModal('modal-brand');renderAll();
+}
+
+/* TITLE */
+function updateTitle(){
+  const s=state.brands.find(b=>b.id===state.selectedBrand);
+  document.getElementById('page-title').textContent=s?s.name:'รายงานทั้งหมด';
+  document.getElementById('page-meta').textContent=s?`ปีงบประมาณ ${document.getElementById('year-sel').value}`:`รวม ${state.brands.length} แบรนด์ · ${document.getElementById('year-sel').value}`;
+  document.getElementById('page-title').style.cssText=s?`border-left:3px solid ${s.color};padding-left:10px`:'';
+}
+
+/* EXPORT */
+function exportCSV(){
+  const[s,e]=qRange();const bs=brands();
+  let csv='แบรนด์,เดือน,Sales Budget,Sales Actual,Sales Var%,Ads Budget,Ads Actual,Ads Var%,% Ads Spend,ROAS,Shopee ขาย,Shopee Ads,Lazada ขาย,Lazada Ads,TikTok ขาย,TikTok Ads,Website ขาย,Website Ads,หมายเหตุ\n';
+  bs.forEach(b=>{
+    b.data.slice(s,e+1).forEach((r,i)=>{
+      const sv=N(r.sales),av=N(r.ads),sb=N(r.salesBudget),ab=N(r.adsBudget);
+      const sV=sb>0?((sv-sb)/sb*100).toFixed(2):'';
+      const aV=ab>0?((av-ab)/ab*100).toFixed(2):'';
+      const pct=sv>0?((av/sv)*100).toFixed(2):'';
+      const roas=av>0?(sv/av).toFixed(2):'';
+      const pv=PLATS.map(k=>`${N(r.plat?.[k]?.s)},${N(r.plat?.[k]?.a)}`).join(',');
+      csv+=`${b.name},${MONTHS[s+i]},${sb||''},${sv||''},${sV}%,${ab||''},${av||''},${aV}%,${pct}%,${roas}x,${pv},"${r.note||''}"\n`;
+    });
+  });
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download=`ads_report_${document.getElementById('year-sel').value}.csv`;a.click();
+}
+
+function emptyRow(cols){return`<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--text3)">ยังไม่มีแบรนด์ — กด "เพิ่มแบรนด์" ในแถบซ้าย</td></tr>`;}
+
+function saveAndRender(){save();renderAll();}
+function renderAll(){
+  renderSidebar();updateTitle();renderKPI();
+  renderChart();renderOverview();renderBudget();renderPlatform();
+  const at=document.querySelector('.tab-content.active');
+  if(at?.id==='tab-budget')drawBudgetChart();
+  if(at?.id==='tab-platform')drawPlatChart();
+}
+
+['modal-brand','modal-plat'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id)closeModal(id)});
+});
+document.getElementById('brand-name-input').addEventListener('keydown',e=>{if(e.key==='Enter')confirmAddBrand()});
+
+load();
+document.getElementById('target-pct').value=state.target||15;
+renderAll();
+</script>
+</body>
+</html>
